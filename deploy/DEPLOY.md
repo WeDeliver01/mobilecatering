@@ -1,4 +1,4 @@
-# Deploying MOSSANNAH to catering.operandis.co.za
+# Deploying MOSSANNAH to catertrailers.co.za
 
 This deploys the app as-is, keeping the embedded PGlite database (data lives as files on the
 VPS disk, at `/var/www/mossannah/data`). Because PGlite is an embedded single-file database,
@@ -10,7 +10,8 @@ If you outgrow that later, see the README's "Hosting later" section for the Post
 - Node.js 18.18+ (20 or 22 recommended), npm
 - nginx already installed and serving other sites
 - certbot (`sudo apt install certbot python3-certbot-nginx`) for TLS
-- DNS: an A (and AAAA if you use IPv6) record for `catering.operandis.co.za` pointing at the VPS
+- DNS: an A (and AAAA if you use IPv6) record for `catertrailers.co.za` pointing at the VPS,
+  plus a matching record for `www.catertrailers.co.za` if you want that to work too
 
 ## 1. Create a dedicated user and directory
 
@@ -44,7 +45,7 @@ Set at minimum:
 PGLITE_DIR=./data/pg
 ADMIN_PASSWORD=<a strong password for /admin>
 SESSION_SECRET=<a long random secret>
-NEXT_PUBLIC_SITE_URL=https://catering.operandis.co.za
+NEXT_PUBLIC_SITE_URL=https://catertrailers.co.za
 ```
 
 Generate secrets with `openssl rand -hex 32`. Without `ADMIN_PASSWORD` and `SESSION_SECRET` set,
@@ -96,10 +97,10 @@ The app listens on `127.0.0.1:3001` (not exposed publicly, nginx is the only way
 ## 6. Install the nginx site and get TLS
 
 ```bash
-sudo cp deploy/catering.operandis.co.za.conf /etc/nginx/sites-available/catering.operandis.co.za
-sudo ln -s /etc/nginx/sites-available/catering.operandis.co.za /etc/nginx/sites-enabled/
+sudo cp deploy/catertrailers.co.za.conf /etc/nginx/sites-available/catertrailers.co.za
+sudo ln -s /etc/nginx/sites-available/catertrailers.co.za /etc/nginx/sites-enabled/
 sudo nginx -t && sudo systemctl reload nginx
-sudo certbot --nginx -d catering.operandis.co.za
+sudo certbot --nginx -d catertrailers.co.za -d www.catertrailers.co.za
 ```
 
 Certbot rewrites the server block to add the HTTPS listener and redirect; `nginx -t` again
@@ -108,12 +109,12 @@ afterwards if you want to double check.
 ## 7. Verify
 
 ```bash
-curl -I https://catering.operandis.co.za
+curl -I https://catertrailers.co.za
 journalctl -u mossannah -f
 ```
 
-Open `https://catering.operandis.co.za` in a browser and confirm the booking page loads, and
-`https://catering.operandis.co.za/admin` loads the dashboard.
+Open `https://catertrailers.co.za` in a browser and confirm the booking page loads, and
+`https://catertrailers.co.za/admin` loads the dashboard.
 
 ## Notes / things to decide before going live
 
