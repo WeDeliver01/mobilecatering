@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getQuoteByCode, expireOldQuotes, getCompanySettings } from "@/db/repo";
+import { bankDetails } from "@/lib/company";
 import { currentTerms } from "@/lib/legal";
 import { listAvailablePaymentMethods } from "@/lib/payments";
 import { QuoteView } from "@/components/booking/QuoteView";
@@ -38,10 +39,7 @@ export default async function QuotePage({ params }: { params: { code: string } }
     <QuoteView
       quote={quote} termsTitle={terms.title} termsBody={terms.body}
       paymentMethods={listAvailablePaymentMethods()}
-      bank={{
-        bankName: company.bankName, bankAccountName: company.bankAccountName,
-        bankAccountNumber: company.bankAccountNumber, bankBranchCode: company.bankBranchCode,
-      }}
+      bank={bankDetails(company)}
     />
   );
 }

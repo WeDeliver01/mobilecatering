@@ -15,6 +15,8 @@ export interface CompanySettings {
   bankBranchCode: string;
 }
 
+export const MAIN_EMAIL = "admin@catertrailers.co.za";
+
 // Seeds the settings table and backstops any missing key. The admin fills
 // in the real values from Admin > Settings > Business details.
 export const DEFAULT_COMPANY: CompanySettings = {
@@ -25,7 +27,7 @@ export const DEFAULT_COMPANY: CompanySettings = {
   informationOfficer: "",
   vatNumber: "",
   address: "1054 Block H, Soshanguve, Gauteng",
-  email: "",
+  email: MAIN_EMAIL,
   phone: "",
   adminNotifyEmail: "",
   bankName: "",
@@ -54,6 +56,14 @@ export const COMPANY_SETTINGS_KEYS: Record<keyof CompanySettings, string> = {
 // The number the site shipped with. It is not real, so it must be replaced before launch.
 export const PLACEHOLDER_PHONE = "+27 (0)11 555 0123";
 
+/** What a customer needs to pay by EFT and send proof of payment. */
+export function bankDetails(c: CompanySettings) {
+  return {
+    bankName: c.bankName, bankAccountName: c.bankAccountName, bankAccountNumber: c.bankAccountNumber,
+    bankBranchCode: c.bankBranchCode, popEmail: c.email.trim() || MAIN_EMAIL,
+  };
+}
+
 // What the ECT Act (s43), POPIA (s18) and PAIA (s51) require a site like this to publish.
 export function missingLegalDetails(c: CompanySettings): string[] {
   const missing: string[] = [];
@@ -63,5 +73,6 @@ export function missingLegalDetails(c: CompanySettings): string[] {
   if (!c.email.trim()) missing.push("Company email");
   if (!c.phone.trim() || c.phone.trim() === PLACEHOLDER_PHONE) missing.push("A real phone number (the current one is a placeholder)");
   if (!c.address.trim()) missing.push("Physical address");
+  if (!c.bankAccountNumber.trim()) missing.push("Bank details, so customers can pay by EFT");
   return missing;
 }

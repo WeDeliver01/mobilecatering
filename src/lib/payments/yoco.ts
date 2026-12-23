@@ -56,7 +56,7 @@ export function verifyWebhookSignature(
   webhookSignature: string | null
 ): boolean {
   const secret = process.env.YOCO_WEBHOOK_SECRET;
-  if (!secret) return true; // not configured yet, caller should treat this as unverified
+  if (!secret) return false; // without a secret anyone could fake a "paid" notification
   if (!webhookId || !webhookTimestamp || !webhookSignature) return false;
 
   // Reject stale events (Yoco retries carry a fresh timestamp each attempt);

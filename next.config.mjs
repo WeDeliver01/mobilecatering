@@ -16,7 +16,7 @@ const nextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
-      ...["/quote/:path*", "/consent/:path*", "/invoice/:path*"].map((source) => ({ source, headers: privatePages })),
+      ...["/quote/:path*", "/consent/:path*", "/invoice/:path*", "/pay/:path*"].map((source) => ({ source, headers: privatePages })),
     ];
   },
 };

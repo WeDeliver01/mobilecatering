@@ -76,7 +76,7 @@ export function isAllowedWebhookIp(ip: string | null): boolean {
 
 export function verifyWebhookSignature(rawBody: string, signatureHeader: string | null): boolean {
   const secret = process.env.BOBPAY_WEBHOOK_SECRET;
-  if (!secret) return true; // not configured yet, caller should treat this as unverified
+  if (!secret) return false; // without a secret anyone could fake a "paid" notification
   if (!signatureHeader) return false;
   const expected = crypto.createHash("md5").update(rawBody + secret).digest("hex");
   if (expected.length !== signatureHeader.length) return false;

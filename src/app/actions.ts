@@ -12,7 +12,7 @@ import { depotDistanceTo, type RouteDistance } from "@/lib/geo";
 import { billedDays, iso, today, addDays } from "@/lib/dates";
 import { generateQuoteCode, uid } from "@/lib/quote";
 import { notifyQuoteCreated, notifyBookingRequested } from "@/lib/notifications/send";
-import { createCheckout, getProvider, type PaymentMethod } from "@/lib/payments";
+import { createCheckout, getProvider, isMethodOffered, type PaymentMethod } from "@/lib/payments";
 import { requireAdmin } from "@/lib/requireAdmin";
 import { currentTerms } from "@/lib/legal";
 import { ASSET_TYPE_META, assetTypeLabel, isQuantityCapable } from "@/lib/assetTypes";
@@ -189,7 +189,7 @@ export async function createBookingAction(input: BookingInput) {
   }
 
   const method = input.paymentMethod ?? "eft";
-  if (!getProvider(method).isEnabled()) {
+  if (!isMethodOffered(method)) {
     return { ok: false as const, error: `${getProvider(method).label} is not available right now. Please choose another payment method.` };
   }
 
@@ -246,6 +246,7 @@ export async function createBookingAction(input: BookingInput) {
     })),
     startDate: order.bookings[0].start_date, endDate: order.bookings[0].end_date,
     deliveryAddress: order.bookings[0].delivery_address, total: order.total,
+    paymentMethod: method, checkoutUrl: checkout.checkoutUrl ?? null,
   }).catch((e) => console.error("[notify] booking requested failed:", e));
 
   return {

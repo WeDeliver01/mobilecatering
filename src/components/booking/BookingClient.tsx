@@ -28,7 +28,7 @@ import { ASSET_TYPES, isQuantityCapable } from "@/lib/assetTypes";
 type PendingAction = { kind: "book"; preview: OrderPreview } | { kind: "convert"; code: string; preview: OrderPreview };
 
 type Result =
-  | { kind: "booking"; paymentReference: string; paymentMethod: PaymentMethod; checkoutUrl: string | null; total: number }
+  | { kind: "booking"; orderId: string; paymentReference: string; paymentMethod: PaymentMethod; checkoutUrl: string | null; total: number }
   | { kind: "quote"; code: string; expires: string };
 
 export function BookingClient({
@@ -241,7 +241,7 @@ export function BookingClient({
       if (!res.ok) { setError(res.error); return; }
       setPendingAction(null);
       setResult({
-        kind: "booking", paymentReference: res.paymentReference, paymentMethod: res.paymentMethod,
+        kind: "booking", orderId: res.orderId, paymentReference: res.paymentReference, paymentMethod: res.paymentMethod,
         checkoutUrl: res.checkoutUrl ?? null, total: res.total,
       });
     });
@@ -561,7 +561,7 @@ function ResultDialog({ result, bank, busy, onConvert, onClose }: {
       <Dialog.Portal>
         <Dialog.Overlay className="anim-overlay fixed inset-0 z-50 bg-black/40 backdrop-blur-sm" />
         <div className="pointer-events-none fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6">
-          <Dialog.Content className="anim-sheet pointer-events-auto max-h-[94dvh] w-full max-w-[460px] space-y-5 overflow-y-auto rounded-t-2xl bg-white p-7 shadow-tile focus:outline-none sm:rounded-2xl sm:p-8">
+          <Dialog.Content className="anim-sheet pointer-events-auto max-h-[94dvh] w-full max-w-[500px] space-y-5 overflow-y-auto rounded-t-2xl bg-white p-7 shadow-tile focus:outline-none sm:rounded-2xl sm:p-8">
             <Icon name={quote ? "receipt_long" : "check_circle"} className="text-4xl text-tertiary" />
             <div>
               <Dialog.Title className="text-2xl font-semibold tracking-tight">{quote ? "Your quote is saved" : "Your dates are held"}</Dialog.Title>
@@ -573,10 +573,11 @@ function ResultDialog({ result, bank, busy, onConvert, onClose }: {
               <p className="text-sm text-on-surface-variant">{quote ? "Quote reference" : "Booking reference"}</p>
               <p className="mt-0.5 select-all text-2xl font-semibold tabular-nums tracking-tight">{quote ? result.code : result.paymentReference}</p>
             </div>
-            {!quote && <PayPanel reference={result.paymentReference} method={result.paymentMethod} checkoutUrl={result.checkoutUrl} bank={bank} />}
+            {!quote && <PayPanel reference={result.paymentReference} amount={result.total} method={result.paymentMethod} checkoutUrl={result.checkoutUrl} bank={bank} />}
             <div className="flex flex-col gap-2.5">
               {quote && <button type="button" disabled={busy} onClick={() => onConvert(result.code)} className="btn-primary w-full">{busy ? "Checking..." : "Book this now"}</button>}
               {quote && <a href={`/quote/${result.code}`} className="btn-secondary w-full">Open my quote</a>}
+              {!quote && !result.checkoutUrl && <a href={`/pay/${result.orderId}`} className="btn-primary w-full">Open and save payment page</a>}
               <button type="button" onClick={onClose} className={quote ? "btn w-full text-on-surface-variant hover:text-on-surface" : "btn-secondary w-full"}>Done</button>
             </div>
           </Dialog.Content>

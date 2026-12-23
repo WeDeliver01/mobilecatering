@@ -58,12 +58,12 @@ Everything below is optional and the app degrades gracefully without it (manual 
 email, still works end to end):
 
 ```
-# Email (Brevo SMTP or any SMTP provider): quotes/bookings/payments email both customer and admin
-SMTP_HOST=smtp-relay.brevo.com
-SMTP_PORT=587
-SMTP_USER=<your Brevo SMTP login>
-SMTP_PASSWORD=<your Brevo SMTP key>
-EMAIL_FROM=bookings@yourdomain.co.za
+# Email (Resend; the domain must be verified at resend.com/domains)
+RESEND_API_KEY=<your Resend API key>
+EMAIL_FROM="Mobile Catering <admin@catertrailers.co.za>"
+
+# Only EFT is offered until this is set to "on"
+PAYMENT_GATEWAYS=on
 
 # BobPay (primary payment gateway): webhook: /api/payments/webhook/bobpay
 BOBPAY_API_KEY=<your BobPay API key or JWT>

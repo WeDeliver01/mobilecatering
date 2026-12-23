@@ -41,7 +41,7 @@ A saved quote is valid until the date shown on it. It does not reserve equipment
 
 You can review your order and correct mistakes before you confirm it. Your booking is confirmed once we have received payment. Until then we hold your dates, but if payment does not arrive we may contact you and release them.
 
-You can pay by the methods shown at checkout. Card payments are handled by the payment provider on its own secure page. We never see or store your card details.
+You can pay by the methods shown at checkout. For a bank transfer, use your booking reference and email your proof of payment to {{email}}. We confirm your booking once the payment shows in our account. If we offer card payments, the payment provider handles them on its own secure page, and we never see or store your card details.
 
 Your quote, the terms you agreed to, and your invoice each have their own web page, which you can save or print. Please keep copies for your records.
 
@@ -154,7 +154,7 @@ const PRIVACY = `This policy explains how {{legalName}}, trading as {{tradingNam
 - Name, contact number and email: to prepare your quote, manage your booking and contact you about it.
 - Delivery and billing address: to calculate delivery, deliver and collect, and issue your invoice.
 - Event type, dates, times and site contact: to plan the delivery. Please make sure your site contact is happy for you to share their details.
-- Payment reference, amount and status: to confirm payment and keep accounts. We do not receive your card number.
+- Payment reference, amount, status and any proof of payment you send us: to confirm payment and keep accounts. We do not receive your card number.
 - Your agreement to our terms, including your signature if you sign on screen, and the time: to keep a record of what was agreed.
 - Technical logs such as IP address: to keep the site secure and limit abuse.
 
@@ -172,8 +172,8 @@ We do not send marketing because you made a booking or saved a quote. If we ever
 
 We do not sell your information. We share only what is needed with:
 
-- our payment providers, BobPay and Yoco, if you pay through them
-- our email provider, Brevo, which delivers your quote, booking and invoice emails
+- our bank, and an online payment provider if you pay through one
+- our email provider, Resend, which delivers your quote, booking and invoice emails
 - Geoapify, which receives the address you type so that it can suggest addresses and work out the delivery distance
 - our website hosting provider
 - drivers and staff who deliver to you
@@ -181,7 +181,7 @@ We do not sell your information. We share only what is needed with:
 
 ## Information sent outside South Africa
 
-Some of these providers store information outside South Africa, including in the European Union. We use providers that are bound by data protection law or contracts offering protection similar to POPIA.
+Some of these providers store information outside South Africa, including in the United States and the European Union. We use providers that are bound by data protection law or contracts offering protection similar to POPIA.
 
 ## How long we keep it
 
@@ -224,7 +224,7 @@ Signing in to the admin area sets one cookie, mossannah_admin_session. It keeps 
 
 ## When you pay
 
-If you choose BobPay or Yoco, you leave our site for their payment page. They may set their own cookies there, which are covered by their policies.
+If you pay through an online payment provider, you leave our site for its payment page. It may set its own cookies there, which are covered by its own policy.
 
 ## Changes
 
@@ -284,7 +284,7 @@ A record being listed here does not mean that access will be given. Each request
 - People concerned: customers, their site contacts, suppliers and staff
 - Information: names, contact details, addresses, booking, payment and agreement records
 - Recipients: payment, email, mapping and hosting providers, delivery staff, and authorities where required
-- Transfers outside South Africa: some service providers store information abroad, including in the European Union
+- Transfers outside South Africa: some service providers store information abroad, including in the United States and the European Union
 - Security: encrypted connections, restricted access and limited collection
 
 Our Privacy policy has more detail.
@@ -321,6 +321,46 @@ export const DEFAULT_CONTENT: ContentDoc[] = [
   { slug: "privacy", title: "Privacy policy", body: PRIVACY },
   { slug: "cookies", title: "Cookie policy", body: COOKIES },
   { slug: "paia", title: "PAIA manual", body: PAIA },
+];
+
+// Factual corrections to wording that is already in the live database. Only these exact
+// sentences are swapped, so anything the business has rewritten is left alone.
+export const CONTENT_CORRECTIONS: { slug: string; from: string; to: string }[] = [
+  {
+    slug: "terms",
+    from: "You can pay by the methods shown at checkout. Card payments are handled by the payment provider on its own secure page. We never see or store your card details.",
+    to: "You can pay by the methods shown at checkout. For a bank transfer, use your booking reference and email your proof of payment to {{email}}. We confirm your booking once the payment shows in our account. If we offer card payments, the payment provider handles them on its own secure page, and we never see or store your card details.",
+  },
+  {
+    slug: "privacy",
+    from: "- Payment reference, amount and status: to confirm payment and keep accounts. We do not receive your card number.",
+    to: "- Payment reference, amount, status and any proof of payment you send us: to confirm payment and keep accounts. We do not receive your card number.",
+  },
+  {
+    slug: "privacy",
+    from: "- our payment providers, BobPay and Yoco, if you pay through them",
+    to: "- our bank, and an online payment provider if you pay through one",
+  },
+  {
+    slug: "privacy",
+    from: "- our email provider, Brevo, which delivers",
+    to: "- our email provider, Resend, which delivers",
+  },
+  {
+    slug: "privacy",
+    from: "outside South Africa, including in the European Union.",
+    to: "outside South Africa, including in the United States and the European Union.",
+  },
+  {
+    slug: "cookies",
+    from: "If you choose BobPay or Yoco, you leave our site for their payment page. They may set their own cookies there, which are covered by their policies.",
+    to: "If you pay through an online payment provider, you leave our site for its payment page. It may set its own cookies there, which are covered by its own policy.",
+  },
+  {
+    slug: "paia",
+    from: "store information abroad, including in the European Union",
+    to: "store information abroad, including in the United States and the European Union",
+  },
 ];
 
 export function fillTokens(body: string, tokens: Record<string, string>): string {

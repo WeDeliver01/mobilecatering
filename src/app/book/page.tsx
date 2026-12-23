@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getAssets, getPricingSettings, getCompanySettings } from "@/db/repo";
 import { currentTerms } from "@/lib/legal";
 import { listAvailablePaymentMethods } from "@/lib/payments";
-import { PLACEHOLDER_PHONE } from "@/lib/company";
+import { bankDetails, PLACEHOLDER_PHONE } from "@/lib/company";
 import { BookingClient } from "@/components/booking/BookingClient";
 import { iso, today, addDays } from "@/lib/dates";
 
@@ -30,10 +30,7 @@ export default async function BookPage({ searchParams }: { searchParams: { unit?
       paymentMethods={listAvailablePaymentMethods()}
       phone={company.phone === PLACEHOLDER_PHONE ? "" : company.phone}
       email={company.email}
-      bank={{
-        bankName: company.bankName, bankAccountName: company.bankAccountName,
-        bankAccountNumber: company.bankAccountNumber, bankBranchCode: company.bankBranchCode,
-      }}
+      bank={bankDetails(company)}
     />
   );
 }

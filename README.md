@@ -28,8 +28,8 @@ is hidden while its token has no value. The exact terms a customer agreed to are
 
 A booking stays `pending` until payment is confirmed: by a BobPay or Yoco webhook
 (`/api/payments/webhook/bobpay`, `/api/payments/webhook/yoco`), or by an admin marking a bank transfer as
-paid. Do not treat a browser return from a payment page as proof of payment, and do not enable a gateway in
-production without its webhook secret, because unsigned notifications are accepted when it is missing.
+paid. Do not treat a browser return from a payment page as proof of payment, and notifications are
+rejected unless the gateway's webhook secret is set. Only EFT is offered until `PAYMENT_GATEWAYS=on`.
 
 ## Requirements
 

@@ -16,6 +16,7 @@ import {
   updatePricingSettingsAction, updateSiteContentAction,
   uploadAssetImageAction, addGalleryImageAction, deleteGalleryImageAction, updateCompanySettingsAction,
   markPaymentPaidAction,
+  sendTestEmailAction,
 } from "@/app/admin/settings-actions";
 import { ASSET_TYPES, ASSET_TYPE_META, assetTypeLabel } from "@/lib/assetTypes";
 
@@ -483,12 +484,36 @@ function Settings({
     <div className="space-y-stack-lg max-w-3xl">
       <LegalChecklist company={company} />
       <BusinessDetailsForm company={company} />
+      <EmailTest />
       <PricingForm pricing={pricing} />
       {[{ slug: "about", name: "About page" }, ...POLICIES].map((d) => (
         <ContentEditor key={d.slug} slug={d.slug} title={d.name} initial={siteContent.find((c) => c.slug === d.slug)} />
       ))}
       <GalleryManager images={galleryImages} />
     </div>
+  );
+}
+
+function EmailTest() {
+  const [pending, startTransition] = useTransition();
+  const [result, setResult] = useState<{ ok: boolean; error?: string; to: string } | null>(null);
+  const send = () => startTransition(async () => {
+    setResult(null);
+    setResult(await sendTestEmailAction());
+  });
+  return (
+    <section className="space-y-3 rounded-xl border border-outline-variant p-stack-md">
+      <h2 className="font-headline-md text-headline-md">Email</h2>
+      <p className="text-sm text-on-surface-variant">Sends a test to your admin notification email, or your company email if that is blank.</p>
+      <button onClick={send} disabled={pending} className="rounded-lg bg-primary px-4 py-2 text-sm font-bold text-on-primary disabled:opacity-40">
+        {pending ? "Sending..." : "Send test email"}
+      </button>
+      {result && (
+        <p role="status" className={`text-sm ${result.ok ? "text-tertiary" : "text-error"}`}>
+          {result.ok ? `Accepted for delivery to ${result.to}. Check the inbox and spam folder.` : `Not sent to ${result.to}. ${result.error}`}
+        </p>
+      )}
+    </section>
   );
 }
 
@@ -541,7 +566,7 @@ function BusinessDetailsForm({ company }: { company: CompanySettings }) {
         <TextField label="Directors" value={form.directors} onChange={set("directors")} hint="Full names, separated by commas." />
         <TextField label="Information Officer" value={form.informationOfficer} onChange={set("informationOfficer")} hint="Usually the owner or CEO. They must also be registered with the Information Regulator." />
         <TextField label="VAT number" value={form.vatNumber} onChange={set("vatNumber")} />
-        <TextField label="Company email" value={form.email} onChange={set("email")} type="email" />
+        <TextField label="Company email" value={form.email} onChange={set("email")} type="email" hint="Shown on the website. Customers send proof of payment here." />
         <TextField label="Company phone" value={form.phone} onChange={set("phone")} />
         <TextField
           label="Admin notification email"
@@ -555,7 +580,7 @@ function BusinessDetailsForm({ company }: { company: CompanySettings }) {
 
       <div className="pt-2 border-t border-outline-variant">
         <p className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider mt-stack-md mb-3">
-          Bank details (for manual EFT payments)
+          Bank details (customers see these when they pay by EFT)
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter">
           <TextField label="Bank name" value={form.bankName} onChange={set("bankName")} />

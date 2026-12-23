@@ -28,7 +28,7 @@ export function QuoteView({
   const [busy, setBusy] = useState(false);
   const [preview, setPreview] = useState<OrderPreview | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(paymentMethods[0]?.id ?? "eft");
-  const [booked, setBooked] = useState<{ reference: string; checkoutUrl: string | null; method: PaymentMethod } | null>(null);
+  const [booked, setBooked] = useState<{ orderId: string; amount: number; reference: string; checkoutUrl: string | null; method: PaymentMethod } | null>(null);
 
   const run = async (work: () => Promise<void>) => {
     setBusy(true); setError(null);
@@ -44,7 +44,7 @@ export function QuoteView({
     if (!res.ok) { setError(res.error); return; }
     setPreview(null);
     setStatus("converted");
-    setBooked({ reference: res.paymentReference, checkoutUrl: res.checkoutUrl ?? null, method: res.paymentMethod });
+    setBooked({ orderId: res.orderId, amount: res.total, reference: res.paymentReference, checkoutUrl: res.checkoutUrl ?? null, method: res.paymentMethod });
   });
 
   const facts = [
@@ -108,7 +108,8 @@ export function QuoteView({
         {booked && (
           <>
             <p className="flex items-center gap-2 text-lg font-medium"><Icon name="check_circle" className="text-2xl text-tertiary" />Booked. Your reference is {booked.reference}.</p>
-            <PayPanel reference={booked.reference} method={booked.method} checkoutUrl={booked.checkoutUrl} bank={bank} />
+            <PayPanel reference={booked.reference} amount={booked.amount} method={booked.method} checkoutUrl={booked.checkoutUrl} bank={bank} />
+            {!booked.checkoutUrl && <a href={`/pay/${booked.orderId}`} className="btn-primary w-full">Open and save payment page</a>}
           </>
         )}
         {status === "converted" && !booked && <p className="text-on-surface-variant">This quote has already been booked.</p>}

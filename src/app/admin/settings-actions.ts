@@ -10,6 +10,7 @@ import {
 import { uid } from "@/lib/quote";
 import type { CompanySettings } from "@/lib/company";
 import { fulfillPayment } from "@/lib/payments/fulfill";
+import { sendTestEmail } from "@/lib/notifications/send";
 import { requireAdmin } from "@/lib/requireAdmin";
 
 const UPLOAD_DIR = path.join(process.cwd(), "public", "uploads");
@@ -104,6 +105,11 @@ export async function updateCompanySettingsAction(patch: Partial<CompanySettings
   await updateCompanySettings(patch);
   revalidatePath("/", "layout");
   return { ok: true as const };
+}
+
+export async function sendTestEmailAction() {
+  await requireAdmin();
+  return sendTestEmail();
 }
 
 // Manual EFT has no webhook, so an admin confirms the bank transfer landed

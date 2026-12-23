@@ -14,12 +14,19 @@ export function getProvider(method: PaymentMethod): PaymentProvider {
   return PROVIDERS[method];
 }
 
+// Only bank transfer is offered until the gateways are approved and tested. Gateway keys
+// can sit in .env in the meantime; set PAYMENT_GATEWAYS=on to start offering them.
+export function isMethodOffered(id: PaymentMethod): boolean {
+  if (id !== "eft" && process.env.PAYMENT_GATEWAYS !== "on") return false;
+  return PROVIDERS[id].isEnabled();
+}
+
 export function listAvailablePaymentMethods(): { id: PaymentMethod; label: string }[] {
-  return ORDER.filter((id) => PROVIDERS[id].isEnabled()).map((id) => ({ id, label: PROVIDERS[id].label }));
+  return ORDER.filter(isMethodOffered).map((id) => ({ id, label: PROVIDERS[id].label }));
 }
 
 export function defaultPaymentMethod(): PaymentMethod {
-  return ORDER.find((id) => PROVIDERS[id].isEnabled()) ?? "eft";
+  return ORDER.find(isMethodOffered) ?? "eft";
 }
 
 export async function createCheckout(method: PaymentMethod, input: CheckoutInput): Promise<CheckoutResult> {

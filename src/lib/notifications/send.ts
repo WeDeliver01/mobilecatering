@@ -3,6 +3,8 @@ import { sendEmail } from "./transport";
 import { getCompanySettings } from "@/db/repo";
 import { ZAR } from "@/lib/format";
 import { prettyDate } from "@/lib/dates";
+import { bankDetails } from "@/lib/company";
+import type { PaymentMethod } from "@/lib/payments";
 import type { OrderItem, InvoiceLineItem } from "@/lib/types";
 
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "");
@@ -12,6 +14,7 @@ async function brand() {
   return {
     company: { tradingName: c.tradingName, address: c.address, email: c.email, phone: c.phone },
     adminEmail: c.adminNotifyEmail || c.email,
+    bank: bankDetails(c),
   };
 }
 
@@ -34,7 +37,7 @@ export async function notifyQuoteCreated(input: {
   const { company, adminEmail } = await brand();
   const lines: EmailLine[] = [
     ...input.items.map((i) => ({ label: i.asset_name, value: `${input.days} day${input.days > 1 ? "s" : ""}` })),
-    { label: "Hire dates", value: `${prettyDate(input.startDate)} - ${prettyDate(input.endDate)}` },
+    { label: "Hire dates", value: `${prettyDate(input.startDate)} to ${prettyDate(input.endDate)}` },
     { label: "Expires", value: prettyDate(input.expiresAt) },
     { label: "Total", value: ZAR(input.priceTotal), bold: true },
   ];
@@ -42,7 +45,7 @@ export async function notifyQuoteCreated(input: {
 
   const customerEmail = input.customerEmail
     ? sendEmail({
-        to: input.customerEmail,
+        to: input.customerEmail, replyTo: company.email,
         subject: `Your quote ${input.code} from ${company.tradingName}`,
         ...wrap({
           title: "Your quote", eyebrow: "Quote saved", heading: `Quote ${input.code}`,
@@ -53,7 +56,7 @@ export async function notifyQuoteCreated(input: {
     : Promise.resolve({ ok: false as const, error: "No customer email provided." });
 
   const adminEmailSend = sendEmail({
-    to: adminEmail,
+    to: adminEmail, replyTo: input.customerEmail || undefined,
     subject: `New quote: ${input.customer} (${ZAR(input.priceTotal)})`,
     ...wrap({
       title: "New quote", eyebrow: "Admin alert", heading: "A new quote was requested",
@@ -75,33 +78,50 @@ export async function notifyBookingRequested(input: {
   endDate: string;
   deliveryAddress: string;
   total: number;
+  paymentMethod: PaymentMethod;
+  checkoutUrl: string | null;
 }) {
-  const { company, adminEmail } = await brand();
+  const { company, adminEmail, bank } = await brand();
   const lines: EmailLine[] = [
     { label: "Units", value: input.items.map((i) => i.assetName).join(", ") },
-    { label: "Hire dates", value: `${prettyDate(input.startDate)} - ${prettyDate(input.endDate)}` },
+    { label: "Hire dates", value: `${prettyDate(input.startDate)} to ${prettyDate(input.endDate)}` },
     { label: "Delivery address", value: input.deliveryAddress },
     { label: "Payment reference", value: input.paymentReference },
     { label: "Total", value: ZAR(input.total), bold: true },
   ];
+  const eft = input.paymentMethod === "eft";
+  const payLines: EmailLine[] = eft
+    ? [
+        { label: "Bank", value: bank.bankName },
+        { label: "Account holder", value: bank.bankAccountName },
+        { label: "Account number", value: bank.bankAccountNumber, bold: true },
+        { label: "Branch code", value: bank.bankBranchCode },
+        { label: "Send proof of payment to", value: bank.popEmail, bold: true },
+      ].filter((l) => l.value)
+    : [];
   const consentUrl = `${SITE_URL}/consent/${input.orderId}`;
 
   const customerEmail = input.customerEmail
     ? sendEmail({
-        to: input.customerEmail,
+        to: input.customerEmail, replyTo: company.email,
         subject: `Booking received, ref ${input.paymentReference}`,
         ...wrap({
           title: "Booking received", eyebrow: "Booking request received", heading: "We've got your booking",
-          intro: `Hi ${input.customer}, your dates are held while payment is verified. Pay using reference ${input.paymentReference}, and we'll email you again once payment is confirmed.`,
-          lines, cta: { label: "View your Terms agreement", url: consentUrl },
-          secondaryNote: "A copy of the Terms & Policies you agreed to at checkout is available at the link above.",
+          intro: eft
+            ? `Hi ${input.customer}, your dates are held. To confirm your booking, pay ${ZAR(input.total)} by bank transfer using reference ${input.paymentReference}, then email your proof of payment to ${bank.popEmail}. We'll email you again once the payment shows in our account.`
+            : `Hi ${input.customer}, your dates are held. Pay ${ZAR(input.total)} to confirm your booking, and we'll email you again once payment is received.`,
+          lines: [...lines, ...payLines],
+          cta: eft
+            ? { label: "View payment details", url: `${SITE_URL}/pay/${input.orderId}` }
+            : { label: "Pay now", url: input.checkoutUrl ?? consentUrl },
+          secondaryNote: `The terms you agreed to are saved here: ${consentUrl}`,
           company,
         }),
       })
     : Promise.resolve({ ok: false as const, error: "No customer email provided." });
 
   const adminEmailSend = sendEmail({
-    to: adminEmail,
+    to: adminEmail, replyTo: input.customerEmail || undefined,
     subject: `New booking: ${input.customer} (${ZAR(input.total)})`,
     ...wrap({
       title: "New booking", eyebrow: "Admin alert", heading: "A new booking was requested",
@@ -131,18 +151,18 @@ export async function notifyPaymentConfirmed(input: {
 
   const customerEmail = input.customerEmail
     ? sendEmail({
-        to: input.customerEmail,
+        to: input.customerEmail, replyTo: company.email,
         subject: `Payment received, invoice ${input.invoiceNumber}`,
         ...wrap({
           title: "Payment received", eyebrow: "Invoice", heading: "Payment confirmed",
-          intro: `Hi ${input.customer}, thanks, we've received your payment. Your invoice is attached below.`,
+          intro: `Hi ${input.customer}, thanks, we've received your payment. Your booking is confirmed. You can open your invoice below.`,
           lines, cta: { label: "View your invoice", url: invoiceUrl }, company,
         }),
       })
     : Promise.resolve({ ok: false as const, error: "No customer email provided." });
 
   const adminEmailSend = sendEmail({
-    to: adminEmail,
+    to: adminEmail, replyTo: input.customerEmail || undefined,
     subject: `Payment received: ${input.customer} (${ZAR(input.total)})`,
     ...wrap({
       title: "Payment received", eyebrow: "Admin alert", heading: "A payment was confirmed",
@@ -152,6 +172,21 @@ export async function notifyPaymentConfirmed(input: {
   });
 
   return Promise.all([customerEmail, adminEmailSend]);
+}
+
+/** Sent from Admin > Settings so a setup problem shows its real cause. */
+export async function sendTestEmail(): Promise<{ ok: boolean; error?: string; to: string }> {
+  const { company, adminEmail } = await brand();
+  const result = await sendEmail({
+    to: adminEmail,
+    subject: `Test email from ${company.tradingName}`,
+    ...wrap({
+      title: "Test email", eyebrow: "Test", heading: "Your email is working",
+      intro: "This is a test sent from Admin > Settings. Customers will now receive their quotes, bookings and invoices by email.",
+      company,
+    }),
+  });
+  return { ...result, to: adminEmail };
 }
 
 function wrap(opts: Parameters<typeof renderEmailHtml>[0]) {

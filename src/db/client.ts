@@ -1,3 +1,5 @@
+import { COMPANY_SETTINGS_KEYS, MAIN_EMAIL } from "@/lib/company";
+import { CONTENT_CORRECTIONS } from "@/lib/policies";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle, type PgliteDatabase } from "drizzle-orm/pglite";
 import { sql } from "drizzle-orm";
@@ -148,6 +150,12 @@ export async function ensureDefaults(): Promise<void> {
     await db.execute(sql`UPDATE site_content SET title = ${row.title}, body = ${row.body}, updated_at = ${row.updated_at}
       WHERE slug = ${row.slug} AND body LIKE '%Edit this text any time from Admin%'`);
   }
+  for (const c of CONTENT_CORRECTIONS) {
+    await db.execute(sql`UPDATE site_content SET body = replace(body, ${c.from}, ${c.to}), updated_at = ${new Date().toISOString()}
+      WHERE slug = ${c.slug} AND position(${c.from} in body) > 0`);
+  }
+  // The site needs a contact address for proof of payment and legal requests.
+  await db.execute(sql`UPDATE settings SET value = ${MAIN_EMAIL} WHERE key = ${COMPANY_SETTINGS_KEYS.email} AND trim(value) = ''`);
 }
 
 export async function ready(): Promise<void> {
