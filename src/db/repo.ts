@@ -1,3 +1,4 @@
+import { displayAsset } from "@/lib/assetTypes";
 import { eq, sql } from "drizzle-orm";
 import { getDb } from "./client";
 import * as schema from "./schema";
@@ -79,13 +80,13 @@ const toDelivery = (r: DeliveryRow): Delivery => ({
 
 export async function getAssets(): Promise<Asset[]> {
   const db = await getDb();
-  return (await db.select().from(schema.assets)).map(toAsset);
+  return (await db.select().from(schema.assets)).map(toAsset).map(displayAsset);
 }
 
 export async function getAssetById(id: string): Promise<Asset | undefined> {
   const db = await getDb();
   const rows = await db.select().from(schema.assets).where(eq(schema.assets.id, id)).limit(1);
-  return rows[0] ? toAsset(rows[0]) : undefined;
+  return rows[0] ? displayAsset(toAsset(rows[0])) : undefined;
 }
 
 export async function getBookings(): Promise<Booking[]> {

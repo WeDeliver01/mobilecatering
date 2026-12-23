@@ -4,7 +4,8 @@ import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { Asset, AssetType, Booking, BookingStatus, Quote, SiteContent, GalleryImage, Payment } from "@/lib/types";
 import type { PricingSettings } from "@/lib/pricing";
-import type { CompanySettings } from "@/lib/company";
+import { missingLegalDetails, type CompanySettings } from "@/lib/company";
+import { POLICIES } from "@/lib/policies";
 import { groupOrders, type Order } from "@/lib/order";
 import { ZAR, ZARk } from "@/lib/format";
 import { prettyDate } from "@/lib/dates";
@@ -372,11 +373,12 @@ function AssetCard({
   const [rate, setRate] = useState(asset.daily_rate);
   const [qty, setQty] = useState(asset.quantity_available);
   const [name, setName] = useState(asset.name);
-  const dirty = rate !== asset.daily_rate || qty !== asset.quantity_available || name !== asset.name;
+  const [description, setDescription] = useState(asset.description);
+  const dirty = rate !== asset.daily_rate || qty !== asset.quantity_available || name !== asset.name || description !== asset.description;
 
   const save = () =>
     startTransition(async () => {
-      await updateAssetAction(asset.id, { daily_rate: rate, quantity_available: qty, name });
+      await updateAssetAction(asset.id, { daily_rate: rate, quantity_available: qty, name, description });
       onSaved();
     });
 
@@ -439,7 +441,10 @@ function AssetCard({
         value={name} onChange={(e) => setName(e.target.value)}
         className="font-headline-md text-headline-md mb-1 bg-transparent border-b border-transparent hover:border-outline-variant focus:border-primary focus:outline-none rounded-none"
       />
-      <p className="font-body-md text-on-surface-variant text-sm mb-4">{asset.description}</p>
+      <textarea
+        value={description} onChange={(e) => setDescription(e.target.value)} rows={3} aria-label="Description customers see"
+        className="mb-4 w-full resize-none rounded-lg border border-outline-variant bg-transparent p-2 text-sm text-on-surface-variant focus:border-primary focus:outline-none"
+      />
 
       <div className="mt-auto space-y-3">
         <div className="flex justify-between items-center border-b border-outline-variant/20 pb-2">
@@ -476,12 +481,28 @@ function Settings({
 }) {
   return (
     <div className="space-y-stack-lg max-w-3xl">
+      <LegalChecklist company={company} />
       <BusinessDetailsForm company={company} />
       <PricingForm pricing={pricing} />
-      <ContentEditor slug="about" title="About" initial={siteContent.find((c) => c.slug === "about")} />
-      <ContentEditor slug="terms" title="Terms & policies" initial={siteContent.find((c) => c.slug === "terms")} />
+      {[{ slug: "about", name: "About page" }, ...POLICIES].map((d) => (
+        <ContentEditor key={d.slug} slug={d.slug} title={d.name} initial={siteContent.find((c) => c.slug === d.slug)} />
+      ))}
       <GalleryManager images={galleryImages} />
     </div>
+  );
+}
+
+function LegalChecklist({ company }: { company: CompanySettings }) {
+  const missing = missingLegalDetails(company);
+  if (missing.length === 0) return null;
+  return (
+    <section className="rounded-xl border-l-4 border-signal bg-[#fff8ea] p-stack-md">
+      <h2 className="font-headline-md text-headline-md">Finish your legal details</h2>
+      <p className="mt-1 text-sm text-on-surface-variant">
+        South African law requires these on your website. Fill them in below and every policy updates itself.
+      </p>
+      <ul className="mt-3 list-disc pl-5 text-sm">{missing.map((m) => <li key={m}>{m}</li>)}</ul>
+    </section>
   );
 }
 
@@ -509,7 +530,7 @@ function BusinessDetailsForm({ company }: { company: CompanySettings }) {
       <div>
         <h2 className="font-headline-md text-headline-md">Business details</h2>
         <p className="text-sm text-on-surface-variant">
-          Used on emails, the website footer, invoices and the Terms &amp; Policies page.
+          Used on emails, the website footer, invoices and all policies.
         </p>
       </div>
 
@@ -517,6 +538,8 @@ function BusinessDetailsForm({ company }: { company: CompanySettings }) {
         <TextField label="Trading name" value={form.tradingName} onChange={set("tradingName")} />
         <TextField label="Registered legal name" value={form.legalName} onChange={set("legalName")} />
         <TextField label="Company registration number" value={form.registrationNumber} onChange={set("registrationNumber")} />
+        <TextField label="Directors" value={form.directors} onChange={set("directors")} hint="Full names, separated by commas." />
+        <TextField label="Information Officer" value={form.informationOfficer} onChange={set("informationOfficer")} hint="Usually the owner or CEO. They must also be registered with the Information Regulator." />
         <TextField label="VAT number" value={form.vatNumber} onChange={set("vatNumber")} />
         <TextField label="Company email" value={form.email} onChange={set("email")} type="email" />
         <TextField label="Company phone" value={form.phone} onChange={set("phone")} />
@@ -642,7 +665,7 @@ function ContentEditor({ slug, title, initial }: { slug: string; title: string; 
     <section className="bg-surface-container-lowest rounded-xl border border-outline-variant p-stack-md space-y-stack-md">
       <div>
         <h2 className="font-headline-md text-headline-md">{title}</h2>
-        <p className="text-sm text-on-surface-variant">Shown on the public Gallery page.</p>
+        <p className="text-sm text-on-surface-variant">{slug === "about" ? "Shown on the About page." : `Shown at /legal/${slug}.`}</p>
       </div>
       <div className="space-y-1.5">
         <label className="block text-xs font-label-md text-on-surface-variant uppercase tracking-wider">Heading</label>
@@ -655,10 +678,10 @@ function ContentEditor({ slug, title, initial }: { slug: string; title: string; 
         <label className="block text-xs font-label-md text-on-surface-variant uppercase tracking-wider">Body</label>
         <textarea
           value={body} onChange={(e) => { setBody(e.target.value); setSaved(false); }}
-          rows={6}
+          rows={slug === "about" ? 8 : 16}
           className="w-full px-3 py-2 rounded-lg border border-outline bg-surface focus:ring-1 focus:ring-primary focus:border-primary font-body-md"
         />
-        <p className="text-xs text-on-surface-variant">Leave a blank line between paragraphs.</p>
+        <p className="text-xs text-on-surface-variant">Blank line for a new paragraph. Start a line with ## for a heading, - for a bullet, or ! for a highlighted clause. Words in {"{{double braces}}"} fill in from your business details and prices.</p>
       </div>
       <button
         onClick={save} disabled={!dirty || pending}

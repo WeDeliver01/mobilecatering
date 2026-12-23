@@ -140,14 +140,13 @@ export async function ensureDefaults(): Promise<void> {
         ON CONFLICT (key) DO NOTHING`);
     }
   }
-  const contentCount = (await db.execute(sql`SELECT COUNT(*)::int AS c FROM site_content`)) as unknown as {
-    rows: { c: number }[];
-  };
-  if (Number(contentCount.rows?.[0]?.c ?? 0) === 0) {
-    for (const row of seedSiteContent()) {
-      await db.execute(sql`INSERT INTO site_content (slug, title, body, updated_at)
-        VALUES (${row.slug}, ${row.title}, ${row.body}, ${row.updated_at}) ON CONFLICT (slug) DO NOTHING`);
-    }
+  for (const row of seedSiteContent()) {
+    await db.execute(sql`INSERT INTO site_content (slug, title, body, updated_at)
+      VALUES (${row.slug}, ${row.title}, ${row.body}, ${row.updated_at}) ON CONFLICT (slug) DO NOTHING`);
+    // Replaces the original stand-in copy only. That copy always carried this sentence,
+    // so anything the business has written itself is left alone.
+    await db.execute(sql`UPDATE site_content SET title = ${row.title}, body = ${row.body}, updated_at = ${row.updated_at}
+      WHERE slug = ${row.slug} AND body LIKE '%Edit this text any time from Admin%'`);
   }
 }
 

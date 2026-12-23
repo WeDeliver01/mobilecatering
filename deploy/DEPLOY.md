@@ -27,10 +27,12 @@ sudo chown mossannah:mossannah /var/www/mossannah
 sudo -u mossannah git clone <this-repo-url> /var/www/mossannah
 cd /var/www/mossannah
 sudo -u mossannah npm ci
-sudo -u mossannah npm run build
 ```
 
-(Re-deploys later: `git pull`, `npm ci`, `npm run build`, then `sudo systemctl restart mossannah`.)
+Do not build yet: `NEXT_PUBLIC_SITE_URL` is baked in at build time, so `.env` comes first.
+
+(Re-deploys later: back up `data/`, then `git pull`, `npm ci`, `npm run build` and
+`sudo systemctl restart mossannah`.)
 
 ## 3. Configure environment
 
@@ -56,25 +58,31 @@ Everything below is optional and the app degrades gracefully without it (manual 
 email, still works end to end):
 
 ```
-# Email (Brevo SMTP or any SMTP provider) — quotes/bookings/payments email both customer and admin
+# Email (Brevo SMTP or any SMTP provider): quotes/bookings/payments email both customer and admin
 SMTP_HOST=smtp-relay.brevo.com
 SMTP_PORT=587
 SMTP_USER=<your Brevo SMTP login>
 SMTP_PASSWORD=<your Brevo SMTP key>
 EMAIL_FROM=bookings@yourdomain.co.za
 
-# BobPay (primary payment gateway) — webhook: /api/payments/webhook/bobpay
+# BobPay (primary payment gateway): webhook: /api/payments/webhook/bobpay
 BOBPAY_API_KEY=<your BobPay API key or JWT>
 BOBPAY_ENV=production
 BOBPAY_WEBHOOK_SECRET=<your BobPay webhook secret>
 
-# Yoco (secondary payment gateway) — webhook: /api/payments/webhook/yoco
+# Yoco (secondary payment gateway): webhook: /api/payments/webhook/yoco
 YOCO_SECRET_KEY=<your Yoco secret key>
 YOCO_WEBHOOK_SECRET=<your Yoco webhook signing secret, starts "whsec_">
 ```
 
 Manual EFT needs no env vars: bank details come from Admin > Settings > Business details, and an
 admin marks a payment paid by hand from Admin > Bookings once a transfer clears.
+
+Then build:
+
+```bash
+sudo -u mossannah npm run build
+```
 
 ## 4. Seed the database (first run only)
 
@@ -97,8 +105,8 @@ The app listens on `127.0.0.1:3001` (not exposed publicly, nginx is the only way
 ## 6. Install the nginx site and get TLS
 
 ```bash
-sudo cp deploy/catertrailers.co.za.conf /etc/nginx/sites-available/catertrailers.co.za
-sudo ln -s /etc/nginx/sites-available/catertrailers.co.za /etc/nginx/sites-enabled/
+sudo cp deploy/catertrailers.co.za.conf /etc/nginx/sites-available/catertrailers.co.za.conf
+sudo ln -s /etc/nginx/sites-available/catertrailers.co.za.conf /etc/nginx/sites-enabled/
 sudo nginx -t && sudo systemctl reload nginx
 sudo certbot --nginx -d catertrailers.co.za -d www.catertrailers.co.za
 ```

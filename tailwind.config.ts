@@ -1,7 +1,7 @@
 import type { Config } from "tailwindcss";
 
-// Minimal black/white redesign (Oct 2026). One neutral scale, two muted status
-// accents (amber/green) for booking state, red reserved for errors only.
+// One cool neutral scale, plus "signal": the amber contour tape on the trailers,
+// used sparingly as the only brand accent. Amber/green/red text is for status only.
 const config: Config = {
   content: ["./src/**/*.{ts,tsx}"],
   darkMode: "class",
@@ -9,23 +9,25 @@ const config: Config = {
     extend: {
       colors: {
         background: "#ffffff",
-        "on-background": "#15171a",
+        "on-background": "#1d1d1f",
         surface: "#ffffff",
-        "on-surface": "#15171a",
+        "on-surface": "#1d1d1f",
         "surface-variant": "#f2f3f5",
-        "on-surface-variant": "#585c63",
+        "on-surface-variant": "#6e6e73",
         "surface-bright": "#ffffff",
         "surface-dim": "#f2f3f5",
         "surface-container-lowest": "#ffffff",
-        "surface-container-low": "#f7f7f8",
-        "surface-container": "#f2f3f5",
+        "surface-container-low": "#f5f5f7",
+        "surface-container": "#f5f5f7",
         "surface-container-high": "#eff0f2",
         "surface-container-highest": "#e7e7ea",
-        outline: "#d7d8dc",
-        "outline-variant": "#e7e7ea",
+        outline: "#d2d2d7",
+        "outline-variant": "#e8e8ed",
+
+        signal: "#f7a600",
 
         // Primary = near-black, the single solid-CTA colour.
-        primary: "#15171a",
+        primary: "#1d1d1f",
         "on-primary": "#ffffff",
         "primary-container": "#15171a",
         "on-primary-container": "#ffffff",
@@ -69,9 +71,10 @@ const config: Config = {
         "surface-tint": "#15171a",
       },
       borderRadius: {
-        DEFAULT: "6px",
-        lg: "10px",
-        xl: "16px",
+        DEFAULT: "8px",
+        lg: "12px",
+        xl: "20px",
+        "2xl": "28px",
         full: "9999px",
       },
       spacing: {
@@ -83,23 +86,27 @@ const config: Config = {
         unit: "4px",
       },
       fontFamily: {
-        "display-lg": ["Inter", "system-ui", "sans-serif"],
-        "headline-lg": ["Inter", "system-ui", "sans-serif"],
-        "headline-lg-mobile": ["Inter", "system-ui", "sans-serif"],
-        "headline-md": ["Inter", "system-ui", "sans-serif"],
-        "body-lg": ["Inter", "system-ui", "sans-serif"],
-        "body-md": ["Inter", "system-ui", "sans-serif"],
-        "label-md": ["Inter", "system-ui", "sans-serif"],
+        "display-lg": ["Geist Variable", "Inter Variable", "system-ui", "sans-serif"],
+        "headline-lg": ["Geist Variable", "Inter Variable", "system-ui", "sans-serif"],
+        "headline-lg-mobile": ["Geist Variable", "Inter Variable", "system-ui", "sans-serif"],
+        "headline-md": ["Geist Variable", "Inter Variable", "system-ui", "sans-serif"],
+        "body-lg": ["Inter Variable", "system-ui", "sans-serif"],
+        "body-md": ["Inter Variable", "system-ui", "sans-serif"],
+        "label-md": ["Inter Variable", "system-ui", "sans-serif"],
         "code-sm": ["ui-monospace", "SFMono-Regular", "monospace"],
       },
+      boxShadow: {
+        tile: "0 1px 2px rgb(0 0 0 / 0.04), 0 12px 40px rgb(0 0 0 / 0.08)",
+      },
       fontSize: {
-        "display-lg": ["44px", { lineHeight: "1.12", letterSpacing: "-0.02em", fontWeight: "800" }],
-        "headline-lg": ["28px", { lineHeight: "1.2", letterSpacing: "-0.01em", fontWeight: "800" }],
-        "headline-lg-mobile": ["24px", { lineHeight: "1.25", letterSpacing: "-0.01em", fontWeight: "800" }],
-        "headline-md": ["18px", { lineHeight: "1.3", fontWeight: "700" }],
+        "display-lg": ["clamp(2.75rem, 7vw, 5.5rem)", { lineHeight: "1.02", letterSpacing: "-0.045em", fontWeight: "600" }],
+        title: ["clamp(2rem, 4.4vw, 3.5rem)", { lineHeight: "1.06", letterSpacing: "-0.035em", fontWeight: "600" }],
+        "headline-lg": ["28px", { lineHeight: "1.2", letterSpacing: "-0.01em", fontWeight: "600" }],
+        "headline-lg-mobile": ["24px", { lineHeight: "1.25", letterSpacing: "-0.01em", fontWeight: "600" }],
+        "headline-md": ["18px", { lineHeight: "1.3", letterSpacing: "-0.01em", fontWeight: "600" }],
         "body-lg": ["18px", { lineHeight: "1.55", fontWeight: "400" }],
         "body-md": ["15px", { lineHeight: "1.5", fontWeight: "400" }],
-        "label-md": ["13px", { lineHeight: "1.4", letterSpacing: "0.02em", fontWeight: "600" }],
+        "label-md": ["13px", { lineHeight: "1.4", letterSpacing: "0", fontWeight: "500" }],
         "code-sm": ["13px", { lineHeight: "1.4", fontWeight: "500" }],
       },
     },

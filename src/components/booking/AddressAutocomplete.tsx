@@ -9,8 +9,9 @@ import type { AddressSuggestion } from "@/app/api/geocode/autocomplete/route";
 const DEBOUNCE_MS = 450;
 
 export function AddressAutocomplete({
-  value, onChange, onSelect, placeholder, invalid,
+  id, value, onChange, onSelect, placeholder, invalid,
 }: {
+  id: string;
   value: string;
   onChange: (text: string) => void;
   onSelect: (suggestion: AddressSuggestion) => void;
@@ -65,24 +66,24 @@ export function AddressAutocomplete({
   return (
     <div className="relative" ref={boxRef}>
       <input
+        id={id}
         type="text"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onFocus={() => suggestions.length > 0 && setOpen(true)}
         placeholder={placeholder}
         autoComplete="off"
-        className={`w-full bg-surface border rounded-lg px-4 py-3 focus:ring-1 focus:ring-primary focus:border-primary transition-all font-body-md ${
-          invalid ? "border-error" : "border-outline"
-        }`}
+aria-invalid={invalid}
+        className={`input ${invalid ? "input-invalid" : ""}`}
       />
       {open && suggestions.length > 0 && (
-        <ul className="absolute z-20 mt-1 w-full bg-surface-container-lowest border border-outline-variant rounded-lg overflow-hidden shadow-lg">
+        <ul className="absolute z-20 mt-2 w-full overflow-hidden rounded-xl bg-white py-1 shadow-tile ring-1 ring-black/5">
           {suggestions.map((s) => (
             <li key={`${s.lat},${s.lon}`}>
               <button
                 type="button"
                 onClick={() => select(s)}
-                className="w-full text-left px-4 py-2.5 text-sm hover:bg-surface-container-low transition-colors"
+                className="w-full text-left px-4 py-3 text-[15px] hover:bg-surface-container-low transition-colors"
               >
                 {s.formatted}
               </button>

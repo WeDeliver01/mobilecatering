@@ -1,39 +1,47 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import "@fontsource-variable/geist";
+import "@fontsource-variable/inter";
 import "./globals.css";
 import { TopNav } from "@/components/ui/TopNav";
 import { Footer } from "@/components/ui/Footer";
 import { getCompanySettings } from "@/db/repo";
+import { PLACEHOLDER_PHONE } from "@/lib/company";
+
+const DESCRIPTION =
+  "Hire mobile fridges, kitchens, toilets, food warmers, marquee tents and chairs. Delivered, set up and collected anywhere in Gauteng.";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const company = await getCompanySettings();
+  const { tradingName } = await getCompanySettings();
+  const title = `${tradingName} | Event equipment hire in Gauteng`;
   return {
-    title: `${company.tradingName} | Event Logistics Booking`,
-    description: "Mobile catering equipment hire across Gauteng: fridges, toilets, food warmers, mobile kitchens, marquee tents and chairs.",
+    metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
+    title: { default: title, template: `%s | ${tradingName}` },
+    description: DESCRIPTION,
+    openGraph: { type: "website", locale: "en_ZA", siteName: tradingName, title, description: DESCRIPTION, images: ["/images/mobile-kitchen.webp"] },
   };
 }
 
-// The layout now reads company settings from the embedded DB (for the
-// footer/nav branding), so every route needs a live DB connection rather
-// than a static prerender; the embedded PGlite instance can't be opened by
-// multiple concurrent static-generation workers.
+export const viewport: Viewport = { themeColor: "#ffffff" };
+
+// Branding comes from the embedded database, which static-generation workers
+// cannot open at the same time, so every route renders on request.
 export const dynamic = "force-dynamic";
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const company = await getCompanySettings();
+  const phone = company.phone.trim() === PLACEHOLDER_PHONE ? "" : company.phone;
   return (
-    <html lang="en" className="light">
+    <html lang="en-ZA">
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap"
-          rel="stylesheet"
-        />
+        <noscript><style>{`[data-reveal]{opacity:1!important;transform:none!important}`}</style></noscript>
       </head>
-      <body className="bg-background text-on-surface font-body-md min-h-screen flex flex-col">
-        <TopNav phone={company.phone} brandName={company.tradingName} />
-        <main className="flex-grow">{children}</main>
-        <Footer tradingName={company.tradingName} legalName={company.legalName} phone={company.phone} address={company.address} email={company.email} />
+      <body className="flex min-h-screen flex-col">
+        <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-white focus:px-5 focus:py-3 focus:shadow-tile">
+          Skip to content
+        </a>
+        <TopNav brandName={company.tradingName} phone={phone} />
+        <main id="main" className="flex-grow">{children}</main>
+        <Footer company={{ ...company, phone }} />
       </body>
     </html>
   );

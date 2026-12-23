@@ -10,6 +10,7 @@ import {
 import { uid } from "@/lib/quote";
 import type { CompanySettings } from "@/lib/company";
 import { fulfillPayment } from "@/lib/payments/fulfill";
+import { requireAdmin } from "@/lib/requireAdmin";
 
 const UPLOAD_DIR = path.join(process.cwd(), "public", "uploads");
 const MAX_BYTES = 5 * 1024 * 1024;
@@ -47,6 +48,7 @@ async function saveUpload(file: File): Promise<{ ok: true; url: string } | { ok:
 }
 
 export async function uploadAssetImageAction(assetId: string, formData: FormData) {
+  await requireAdmin();
   const file = formData.get("image");
   if (!(file instanceof File) || file.size === 0) return { ok: false as const, error: "Choose an image file." };
   const saved = await saveUpload(file);
@@ -58,6 +60,7 @@ export async function uploadAssetImageAction(assetId: string, formData: FormData
 }
 
 export async function addGalleryImageAction(formData: FormData) {
+  await requireAdmin();
   const file = formData.get("image");
   const caption = String(formData.get("caption") ?? "").trim();
   if (!(file instanceof File) || file.size === 0) return { ok: false as const, error: "Choose an image file." };
@@ -72,6 +75,7 @@ export async function addGalleryImageAction(formData: FormData) {
 }
 
 export async function deleteGalleryImageAction(id: string) {
+  await requireAdmin();
   await deleteGalleryImage(id);
   revalidatePath("/admin");
   revalidatePath("/gallery");
@@ -81,6 +85,7 @@ export async function deleteGalleryImageAction(id: string) {
 export async function updatePricingSettingsAction(patch: {
   deliveryBaseFee?: number; deliveryRatePerKm?: number; waiverFee?: number;
 }) {
+  await requireAdmin();
   await updatePricingSettings(patch);
   revalidatePath("/admin");
   revalidatePath("/");
@@ -88,23 +93,23 @@ export async function updatePricingSettingsAction(patch: {
 }
 
 export async function updateSiteContentAction(slug: string, title: string, body: string) {
+  await requireAdmin();
   await upsertSiteContent(slug, title, body);
-  revalidatePath("/admin");
-  revalidatePath("/gallery");
+  revalidatePath("/", "layout");
   return { ok: true as const };
 }
 
 export async function updateCompanySettingsAction(patch: Partial<CompanySettings>) {
+  await requireAdmin();
   await updateCompanySettings(patch);
-  revalidatePath("/admin");
-  revalidatePath("/");
-  revalidatePath("/gallery");
+  revalidatePath("/", "layout");
   return { ok: true as const };
 }
 
 // Manual EFT has no webhook, so an admin confirms the bank transfer landed
 // and this promotes the order exactly like a gateway webhook would.
 export async function markPaymentPaidAction(reference: string) {
+  await requireAdmin();
   const result = await fulfillPayment(reference);
   if (!result.ok) return { ok: false as const, error: result.error };
   revalidatePath("/admin");

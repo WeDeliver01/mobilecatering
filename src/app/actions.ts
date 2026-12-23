@@ -13,6 +13,8 @@ import { billedDays, iso, today, addDays } from "@/lib/dates";
 import { generateQuoteCode, uid } from "@/lib/quote";
 import { notifyQuoteCreated, notifyBookingRequested } from "@/lib/notifications/send";
 import { createCheckout, getProvider, type PaymentMethod } from "@/lib/payments";
+import { requireAdmin } from "@/lib/requireAdmin";
+import { currentTerms } from "@/lib/legal";
 import { ASSET_TYPE_META, assetTypeLabel, isQuantityCapable } from "@/lib/assetTypes";
 import type { AssetType, BookingStatus, Booking, QuoteSnapshot, OrderItem, ConsentMethod } from "@/lib/types";
 
@@ -147,6 +149,31 @@ async function buildOrder(
   return { orderId, bookings, total };
 }
 
+export interface OrderPreview {
+  lines: { label: string; amount: number }[];
+  total: number;
+  zoneLabel: string;
+}
+
+// The exact price a booking will be charged, shown for review before the customer
+// commits. The on-page figure is only a straight-line estimate of delivery.
+export async function previewOrderAction(
+  input: BookingInput
+): Promise<{ ok: true; preview: OrderPreview } | { ok: false; error: string }> {
+  const settings = await getPricingSettings();
+  const { deliveryFee, zoneLabel } = await resolveDelivery(input, settings);
+  const order = await buildOrder(input, "pending", deliveryFee, zoneLabel, settings.waiverFee);
+  if ("error" in order) return { ok: false, error: order.error };
+  const assets = await getAssets();
+  const lines = order.bookings.map((b) => {
+    const name = assets.find((a) => a.id === b.asset_id)?.name ?? assetTypeLabel(b.asset_type);
+    return { label: `${name}${b.quantity > 1 ? ` x${b.quantity}` : ""}, ${b.days} day${b.days === 1 ? "" : "s"}`, amount: b.price_total };
+  });
+  lines.push({ label: "Delivery, setup and collection", amount: deliveryFee });
+  if (input.waiver) lines.push({ label: "Damage waiver", amount: settings.waiverFee });
+  return { ok: true, preview: { lines, total: order.total, zoneLabel } };
+}
+
 export async function createBookingAction(input: BookingInput) {
   const consent = input.consent;
   if (!consent || !consent.termsBody.trim()) {
@@ -154,6 +181,11 @@ export async function createBookingAction(input: BookingInput) {
   }
   if (consent.method === "signature" && !consent.signatureDataUrl) {
     return { ok: false as const, error: "Please sign to agree to the Terms & Policies." };
+  }
+  // The stored record must be the terms actually in force, not whatever text the browser sent.
+  const terms = await currentTerms();
+  if (consent.termsBody !== terms.body) {
+    return { ok: false as const, error: "Our terms were updated while this page was open. Please refresh and review them again." };
   }
 
   const method = input.paymentMethod ?? "eft";
@@ -201,7 +233,7 @@ export async function createBookingAction(input: BookingInput) {
     insertConsent({
       id: uid(), order_id: order.orderId, customer_name: customerName, customer_email: customerEmail,
       method: consent.method, signature_data_url: consent.signatureDataUrl ?? null,
-      terms_title: consent.termsTitle, terms_body: consent.termsBody, agreed_at: new Date().toISOString(),
+      terms_title: terms.title, terms_body: terms.body, agreed_at: new Date().toISOString(),
     }),
   ]);
   revalidatePath("/");
@@ -287,13 +319,8 @@ export async function createQuoteAction(input: BookingInput) {
   return { ok: true as const, code, expires_at: expires };
 }
 
-export async function convertQuoteAction(code: string, consent: ConsentInput, paymentMethod?: PaymentMethod) {
-  const quote = await getQuoteByCode(code);
-  if (!quote) return { ok: false as const, error: "Quote not found." };
-  if (quote.status !== "active") return { ok: false as const, error: `Quote is ${quote.status}.` };
-
-  const s = quote.snapshot_json;
-  const result = await createBookingAction({
+function quoteToInput(s: QuoteSnapshot): BookingInput {
+  return {
     items: s.items.map((i) => ({ assetType: i.asset_type, assetId: i.asset_id ?? "", quantity: i.quantity })),
     start: s.start_date, end: s.end_date,
     deliveryTime: s.delivery_time, collectionTime: s.collection_time,
@@ -301,8 +328,21 @@ export async function convertQuoteAction(code: string, consent: ConsentInput, pa
     addressLat: s.address_lat ?? undefined, addressLon: s.address_lon ?? undefined,
     siteContact: s.site_contact, eventType: s.event_type, customer: s.customer,
     customerPhone: s.customer_phone, customerWhatsapp: s.customer_whatsapp, customerEmail: s.customer_email,
-    consent, paymentMethod,
-  });
+  };
+}
+
+export async function previewQuoteAction(code: string) {
+  const quote = await getQuoteByCode(code);
+  if (!quote || quote.status !== "active") return { ok: false as const, error: "This quote is no longer active." };
+  return previewOrderAction(quoteToInput(quote.snapshot_json));
+}
+
+export async function convertQuoteAction(code: string, consent: ConsentInput, paymentMethod?: PaymentMethod) {
+  const quote = await getQuoteByCode(code);
+  if (!quote) return { ok: false as const, error: "Quote not found." };
+  if (quote.status !== "active") return { ok: false as const, error: `Quote is ${quote.status}.` };
+
+  const result = await createBookingAction({ ...quoteToInput(quote.snapshot_json), consent, paymentMethod });
   if (!result.ok) return result;
   await markQuoteConverted(quote.id, result.bookings[0].id);
   revalidatePath(`/quote/${code}`);
@@ -311,8 +351,9 @@ export async function convertQuoteAction(code: string, consent: ConsentInput, pa
 
 export async function updateAssetAction(
   id: string,
-  patch: { daily_rate?: number; quantity_available?: number; active?: boolean; name?: string; image_url?: string | null }
+  patch: { daily_rate?: number; quantity_available?: number; active?: boolean; name?: string; description?: string; image_url?: string | null }
 ) {
+  await requireAdmin();
   await updateAsset(id, patch);
   revalidatePath("/admin");
   revalidatePath("/");
@@ -320,6 +361,7 @@ export async function updateAssetAction(
 }
 
 export async function setOrderStatusAction(orderOrBookingId: string, status: BookingStatus) {
+  await requireAdmin();
   await setOrderStatus(orderOrBookingId, status);
   revalidatePath("/admin");
   revalidatePath("/");
@@ -327,13 +369,14 @@ export async function setOrderStatusAction(orderOrBookingId: string, status: Boo
 }
 
 export async function addAssetAction(type: AssetType) {
+  await requireAdmin();
   const meta = ASSET_TYPE_META[type];
   await addAsset({
     id: uid(),
-    name: `New ${meta.label}`,
+    name: meta.label,
     type,
     category_code: `${meta.categoryPrefix}-NEW`,
-    description: "Newly added unit. Edit details.",
+    description: meta.blurb,
     quantity_available: meta.defaultQuantityAvailable,
     daily_rate: meta.defaultRate,
     active: true,

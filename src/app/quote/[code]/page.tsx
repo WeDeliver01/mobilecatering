@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { getQuoteByCode, expireOldQuotes, getSiteContent, getCompanySettings } from "@/db/repo";
+import { getQuoteByCode, expireOldQuotes, getCompanySettings } from "@/db/repo";
+import { currentTerms } from "@/lib/legal";
 import { listAvailablePaymentMethods } from "@/lib/payments";
 import { QuoteView } from "@/components/booking/QuoteView";
 import { Icon } from "@/components/ui/Icon";
@@ -9,13 +10,13 @@ export const dynamic = "force-dynamic";
 export default async function QuotePage({ params }: { params: { code: string } }) {
   await expireOldQuotes();
   const [quote, terms, company] = await Promise.all([
-    getQuoteByCode(params.code), getSiteContent("terms"), getCompanySettings(),
+    getQuoteByCode(params.code), currentTerms(), getCompanySettings(),
   ]);
 
   if (!quote) {
     return (
       <div className="max-w-xl mx-auto px-container-padding py-stack-lg">
-        <div className="bg-surface-container-lowest rounded-xl border border-outline-variant overflow-hidden">
+        <div className="bg-surface-container-lowest rounded-2xl bg-surface-container-low overflow-hidden">
           <div className="p-8 text-center space-y-3">
             <span className="inline-flex w-12 h-12 rounded-xl bg-error-container text-error items-center justify-center">
               <Icon name="search_off" fill />
@@ -24,7 +25,7 @@ export default async function QuotePage({ params }: { params: { code: string } }
             <p className="text-on-surface-variant font-body-md">
               We could not find a quote with reference <span className="font-code-sm">{params.code}</span>.
             </p>
-            <Link href="/" className="inline-block bg-primary text-on-primary px-5 py-3 rounded-lg font-bold hover:opacity-90 transition-all">
+            <Link href="/book" className="btn-primary">
               Start a new booking
             </Link>
           </div>
@@ -35,7 +36,7 @@ export default async function QuotePage({ params }: { params: { code: string } }
 
   return (
     <QuoteView
-      quote={quote} termsTitle={terms?.title || "Terms & Policies"} termsBody={terms?.body || ""}
+      quote={quote} termsTitle={terms.title} termsBody={terms.body}
       paymentMethods={listAvailablePaymentMethods()}
       bank={{
         bankName: company.bankName, bankAccountName: company.bankAccountName,

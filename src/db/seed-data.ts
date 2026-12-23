@@ -4,6 +4,7 @@ import { iso, today, addDays, billedDays } from "@/lib/dates";
 import { computePrice, deliveryFeeForDistance, DEFAULT_PRICING } from "@/lib/pricing";
 import { DEFAULT_COMPANY, COMPANY_SETTINGS_KEYS } from "@/lib/company";
 import { ASSET_TYPE_META } from "@/lib/assetTypes";
+import { DEFAULT_CONTENT } from "@/lib/policies";
 
 type DB = PgliteDatabase<typeof schema>;
 
@@ -149,32 +150,8 @@ export function seedSettings(): { key: string; value: string }[] {
 }
 
 export function seedSiteContent(): { slug: string; title: string; body: string; updated_at: string }[] {
-  const now = new Date().toISOString();
-  return [
-    {
-      slug: "about",
-      title: "About Mobile Catering Trailers",
-      body:
-        "Mobile Catering Trailers (MOSSANNAH) hires out mobile fridges, portable toilets, food warmers, mobile kitchens, " +
-        "marquee tents and chairs for events across Gauteng. We deliver, set up and collect, so you can focus " +
-        "on the event, not the logistics.\n\n" +
-        "Edit this text any time from Admin > Settings > Content.",
-      updated_at: now,
-    },
-    {
-      slug: "terms",
-      title: "Terms & Policies",
-      body:
-        "Payment: a booking is held as pending until payment is confirmed. Reference your payment with the " +
-        "code shown at checkout.\n\n" +
-        "Delivery: delivery and collection are included in the quoted price for the address you provide. " +
-        "Fees are calculated by distance from our depot.\n\n" +
-        "Damage waiver: an optional flat fee that covers accidental damage to the unit while on site.\n\n" +
-        "Cancellations: contact us as early as possible if your event date changes. Edit this text any time " +
-        "from Admin > Settings > Content.",
-      updated_at: now,
-    },
-  ];
+  const updated_at = new Date().toISOString();
+  return DEFAULT_CONTENT.map((c) => ({ ...c, updated_at }));
 }
 
 export async function runSeed(db: DB): Promise<void> {
